@@ -695,6 +695,7 @@ function vAjustes(){
     <section class="card list">
       <button class="rowbtn" data-act="names"><div class="grow"><p class="t1">Cambiar nombres</p><p class="t2">${esc(nm('a'))} y ${esc(nm('b'))}</p></div>${ic('edit',18)}</button>
       <button class="rowbtn" data-act="backup"><div class="grow"><p class="t1">Descargar copia de seguridad</p><p class="t2">Un archivo con todos los datos</p></div>${ic('plus',18)}</button>
+      <button class="rowbtn" data-act="reset"><div class="grow"><p class="t1 neg">Poner ahorros a cero</p><p class="t2">Borra el dinero apuntado y su historial</p></div>${ic('x',18)}</button>
     </section></div>`;
 }
 const VIEWS={inicio:vInicio,dinero:vDinero,planes:vPlanes,sitios:vSitios,mas:vMas};
@@ -825,6 +826,7 @@ document.addEventListener('click',e=>{
     case 'yo':YO=b.dataset.k;LS.set('yo',YO);render();toast('Hecho: en este móvil eres '+nm(YO));break;
     case 'names':namesModal();break;
     case 'backup':backup();break;
+    case 'reset':resetMoves();break;
   }
 });
 document.addEventListener('submit',e=>{
@@ -844,6 +846,12 @@ document.addEventListener('change',e=>{
 });
 $('addBtn').onclick=addHere;
 window.addEventListener('hashchange',()=>{fromHash();render()});
+function resetMoves(){
+  const ids=D.moves.map(m=>m._id),tot=D.moves.reduce((s,m)=>s+(+m.amt||0),0);
+  if(!ids.length){toast('Los ahorros ya están a cero');return}
+  openModal(`<h3>¿Poner los ahorros a cero?</h3><p class="p">Se borran para los dos <b>${ids.length} ${ids.length===1?'movimiento':'movimientos'}</b> (${fmt(tot)}) y no se puede deshacer. Las metas, el plan mensual y lo demás se quedan.</p>`,()=>{
+    Promise.all(ids.map(id=>DB.collection('moves').doc(id).delete())).then(()=>toast('Ahorros a cero')).catch(fail)},{save:'Borrar',danger:true});
+}
 function backup(){
   const data={exportado:new Date().toISOString(),config:D.cfg};COLS.forEach(c=>data[c]=D[c]);
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
